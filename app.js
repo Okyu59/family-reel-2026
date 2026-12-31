@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),main=$('main'),nav=$('nav'),dialog=$('dialog')
-const titles=['','새해 첫 식탁','나란히 앉아서','봄의 문턱','촛불 앞에 모여','초록이 짙어진 날','둘이서 한 팀','계곡으로 가는 길','함께 떠난 여름','가을의 시작','가을빛 아래','케이크와 왕관','올해의 마지막 장']
+const titles=['','새해 첫 식탁','나란히 앉아서','','촛불 앞에 모여','초록이 짙어진 날','둘이서 한 팀','계곡으로 가는 길','함께 떠난 여름','가을의 시작','가을빛 아래','케이크와 왕관','올해의 마지막 장']
 const months='INDEX JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER FIN'.split(' ')
-let key,album,all,page=0,pos=0,x,y
+let pages=[],key,album,all,page=0,pos=0,x,y
 const pad=n=>String(n).padStart(2,'0'),thumb=a=>'data:image/jpeg;base64,'+a.thumb
 async function read(name){
  const r=await fetch(name+'.bin')
@@ -18,12 +18,12 @@ async function load(a,el){
  }catch{cache.delete(a.id);if(el.isConnected){let retry=document.createElement('button');retry.textContent='다시 불러오기';retry.onclick=e=>{e.stopPropagation();retry.remove();load(a,el)};el.after(retry)}}
 }
 function go(m,i=0){
- if(!album)return
+ if(!pages.includes(m))return
  const dir=m>page||m===page&&i>=pos?1:-1
  page=m;pos=i
  main.style.setProperty('--x',dir*18+'%');main.style.setProperty('--r',dir*49+'deg')
- nav.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j===page))
- const btn=nav.children[m];nav.scrollLeft=btn.offsetLeft-nav.offsetLeft-nav.clientWidth/2+20
+ nav.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',pages[j]===page))
+ const btn=nav.children[pages.indexOf(m)];nav.scrollLeft=btn.offsetLeft-nav.offsetLeft-nav.clientWidth/2+20
  $('#back').disabled=!page
  $('#next').textContent=m===13?'↺':'→'
  $('footer small').textContent=months[m]+' / 2026'
@@ -41,7 +41,7 @@ function go(m,i=0){
  load(a,$('.end img'))
  }else{
  const group=album[m-1],a=group[i]
- main.innerHTML='<section class="month"><article><small>2026 &nbsp; / &nbsp; '+months[m]+'</small><h1>'+pad(m)+'</h1><h2>'+m+'월, '+titles[m]+'</h2><p>'+(a?'':m===3?'엄마, 아빠에게':'잠시 쉬어 가는 한 페이지.')+'</p><div class="strip"></div></article><div class="stage"></div></section>'
+ main.innerHTML='<section class="month"><article><small>2026 &nbsp; / &nbsp; '+months[m]+'</small><h1>'+pad(m)+'</h1><h2>'+m+'월, '+titles[m]+'</h2><div class="strip"></div></article><div class="stage"></div></section>'
  if(a){
  group.forEach((f,j)=>{
  const b=document.createElement('button')
@@ -60,7 +60,7 @@ function go(m,i=0){
  p.onpointerleave=()=>p.style.transform=''
  }
  }
- }else $('.stage').innerHTML='<div class="note">✳<br><br><span style="font:500 clamp(16px,2vw,24px)/1.8 serif;word-break:keep-all">봄이 오면 같이 걷고 싶어요.<br>꽃 피는 길을 천천히, 넷이서.<br>돌아오는 길엔 맛있는 것도 먹고요.</span><br><br>♡</div>'
+ }
  }
  window.scrollTo(0,0)
 }
@@ -68,7 +68,8 @@ function step(d){
  if(!album||dialog.open)return
  if(page===13&&d>0)return go(0)
  if(page>0&&page<13&&album[page-1][pos+d])return go(page,pos+d)
- if(page+d>=0)go(page+d,d<0?Math.max(0,(album[page-2]?.length||0)-1):0)
+ const target=pages[pages.indexOf(page)+d]
+ if(target!==undefined)go(target,d<0?Math.max(0,(album[target-1]?.length||0)-1):0)
 }
 $('#back').onclick=()=>step(-1);$('#next').onclick=()=>step(1)
 dialog.onclick=()=>dialog.close()
@@ -80,7 +81,7 @@ async function init(){
  const raw=atob(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/'))
  key=await crypto.subtle.importKey('raw',Uint8Array.from(raw,c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
  album=JSON.parse(new TextDecoder().decode(await read('index')));all=album.flat()
- months.forEach((name,m)=>{const b=document.createElement('button');b.textContent=m===0?'▦':m===13?'♥':pad(m);b.setAttribute('aria-label',m===0?'전체 사진':m===13?'마지막 인사':m+'월');b.onclick=()=>go(m);nav.append(b)})
+ months.forEach((name,m)=>{if(m>0&&m<13&&!album[m-1].length)return;pages.push(m);const b=document.createElement('button');b.textContent=m===0?'▦':m===13?'♥':pad(m);b.setAttribute('aria-label',m===0?'전체 사진':m===13?'마지막 인사':m+'월');b.onclick=()=>go(m);nav.append(b)})
  $('footer').hidden=false;go(0)
  }catch{$('.lock p').textContent=location.hash?'앨범을 열 수 없어요. 연결 상태와 링크를 확인해 주세요.':'가족에게 받은 전체 링크로 열어 주세요.'}
 }
