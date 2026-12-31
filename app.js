@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),main=$('main'),dialog=$('dialog')
-const per=7, duration=4500, reduce=matchMedia('(prefers-reduced-motion:reduce)')
+const per=7, duration=2700, reduce=matchMedia('(prefers-reduced-motion:reduce)')
 const pad=n=>String(n).padStart(2,'0'),thumb=a=>'data:image/jpeg;base64,'+a.thumb
 const shapes={
  play:'<path fill="currentColor" stroke="none" d="M6 3L21 12 6 21Z"/>',
@@ -42,18 +42,28 @@ function reset(view){
 const narrow=matchMedia('(max-aspect-ratio: 4/5)')
 function intro(){
  reset('intro')
- main.innerHTML='<div class="field"></div><div class="center"><h1>2026</h1></div>'
+ main.innerHTML='<div class="field"></div><div class="center"><h1><span>우리가족의</span> 2026</h1></div>'
  $('.center').append(button('앨범 재생',()=>{playing=true;show(0)},icon('play'),'circle'))
  const field=$('.field')
  // Center coordinates, width and aspect ratio of each independent print.
  const layout=narrow.matches?
- [[10,22,29,.8],[49,11,24,1.25],[88,24,34,1.18],[1,44,26,.83],[99,50,25,.8],[16,71,36,1.27],[83,74,30,.82],[44,89,32,1.15],[94,97,28,1.2],[4,95,24,.87]]:
- [[6,33,16,1.24],[26,16,14,1.4],[48,5,12,1.45],[70,12,11,.85],[94,32,18,1.35],[19,53,11,.83],[80,56,10,.83],[5,81,15,.92],[29,85,17,1.42],[52,94,14,1.32],[72,83,13,1.35],[96,83,17,1.27]]
- const ids=[52,32,38,44,27,16,49,8,37,33,45,23].map(n=>n-1)
+ [[8,15,21,.82],[32,11,20,1.24],[56,15,21,.9],[83,14,22,1.35],
+ [3,30,20,1.2],[26,28,23,.99],[51,31,18,1.15],[78,30,27,1.35],
+ [8,46,20,.88],[94,46,22,.84],[3,60,20,1.25],[88,61,23,1.35],
+ [17,74,26,1.18],[45,72,20,.93],[72,76,24,1.18],[96,77,17,.86],
+ [3,93,24,1.1],[31,91,22,1.2],[58,94,24,1.2],[85,92,20,1.12]]:
+ [[6,23,11,1.32],[18,10,10,1.18],[31,17,12,1.36],[44,8,9,1.2],[56,14,10,.98],[69,10,11,1.35],[82,18,11,1.15],[96,26,12,1.32],
+ [3,45,10,1.2],[16,35,12,.95],[30,41,11,1.25],[70,37,11,1.21],[84,43,12,1.08],[97,51,9,.91],
+ [5,69,11,.95],[19,61,10,1.18],[32,66,12,1.34],[68,63,11,.96],[81,68,10,1.23],[94,77,12,1.32],
+ [16,87,11,1.12],[30,92,10,1.08],[45,84,12,1.25],[57,93,8,1.1],[71,89,12,1.4],[85,95,9,1.06]]
+ const photos=all.map((a,i)=>a.v?-1:i).filter(i=>i>=0)
+ const ids=layout.map((_,i)=>photos[Math.floor(i*photos.length/layout.length)])
+ const cover=photos.find(i=>all[i].cover)
+ if(cover!==undefined){const j=ids.indexOf(cover);if(j!==-1)ids[j]=ids[1];ids[1]=cover}
  const slots=layout.map(([l,t,w,r],i)=>{
   const el=document.createElement('div')
   el.className='float'
-  el.style.cssText='--left:'+l+'%;--top:'+t+'%;--w:min('+w+'vw,'+(w*1.92)+'svh);--ratio:'+r+';--z:'+(13+i*11%35)+';--time:'+(4+i%5*.65)+'s;--offset:-'+i*.8+'s;--delay:'+(i*7%layout.length)*.1+'s'
+  el.style.cssText='--left:'+l+'%;--top:'+t+'%;--w:min('+w+'vw,'+(w*1.73)+'svh);--ratio:'+r+';--z:'+(13+i*11%35)+';--time:'+(4+i%5*.65)+'s;--offset:-'+i*.8+'s;--delay:'+(i*7%layout.length)*.055+'s'
   const b=button('',()=>{playing=true;show(+b.dataset.index)},'')
   el.append(b);field.append(el)
   put(b,ids[i]);return b
@@ -69,13 +79,13 @@ function intro(){
   while(slots.some(el=>+el.dataset.index===n)||all[n].v)n=(n+1)%all.length
   const img=b.firstChild
   const next=n;n=(n+1)%all.length
-  const anim=img.animate([{opacity:.9},{opacity:0,transform:'translateY(-18px) scale(.94)'}],{duration:600,fill:'forwards'})
+  const anim=img.animate([{opacity:.9},{opacity:0,transform:'translateY(-18px) scale(.94)'}],{duration:400,fill:'forwards'})
   anim.onfinish=()=>{
    if(!b.isConnected)return
    put(b,next)
-   b.firstChild.animate([{opacity:0,transform:'translateY(24px) scale(.92)'},{opacity:.88,transform:'none'}],{duration:1000,easing:'ease-out'})
+   b.firstChild.animate([{opacity:0,transform:'translateY(24px) scale(.92)'},{opacity:.88,transform:'none'}],{duration:680,easing:'ease-out'})
   }
- },1650)
+ },1100)
  function move(x,y){field.style.setProperty('--px',x);field.style.setProperty('--py',y)}
  main.onpointermove=e=>move(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5)
  main.onpointerleave=()=>move(0,0)
@@ -119,6 +129,7 @@ function show(i){
   if(start+j===idx){b.setAttribute('aria-current','true');progress=document.createElement('i');b.append(progress)}
   strip.append(b)
  })
+ const nav=$('#pages');nav.scrollLeft=nav.children[page].offsetLeft-nav.clientWidth/2+18
  const stage=document.createElement('section')
  stage.className='stage';stage.style.setProperty('--dir',dir*6+'vw');stage.style.setProperty('--angle',dir*8+'deg')
  for(const d of [-1,1]){
