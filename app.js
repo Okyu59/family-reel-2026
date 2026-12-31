@@ -19,7 +19,7 @@ const button=(label,action,html,cls='')=>{
 let key,all,mode='intro',before='intro',idx=0,playing=true,frame,elapsed=0,last=0,active,ready=false,cycle,progress
 const cache=new Map()
 async function read(name){
- const r=await fetch(name+'.bin')
+ const r=await fetch(name+'.bin?v=12e2b5d')
  if(!r.ok)throw Error('load')
  const bytes=new Uint8Array(await r.arrayBuffer())
  return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
